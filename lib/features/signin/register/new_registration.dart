@@ -1,0 +1,378 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:savemom/Config/global_config.dart';
+import 'package:savemom/api/requests/UserApi.dart';
+
+class SetMPIN extends StatefulWidget {
+
+  final String name;
+  final String email;
+  final String image;
+  final String phone;
+
+
+  const SetMPIN({super.key, required this.email, required this.image,
+  required this.name,
+  required this.phone
+  });
+
+  @override
+  State<SetMPIN> createState() => _RegistrationState();
+}
+
+class _RegistrationState extends State<SetMPIN> {
+  final _formKey = GlobalKey<FormState>();
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController(); // ✅ New phone number controller
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _confirmPasswordController = TextEditingController();
+
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+  bool _isLoading = false;
+  bool _acceptTerms = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose(); // ✅ Dispose phone controller
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+
+  void submitToServer () async {
+    if (_formKey.currentState!.validate()) {
+                                setState(() {
+                                  _isLoading = true;
+                                });
+
+
+
+                            final response = await  Userapi.createUser({
+                              "name": widget.name,
+                              "email":widget.email,
+                              "phone":widget.phone,
+                              "password":_confirmPasswordController.text,
+                              "usertype":"app"
+                            });
+
+
+                                // ✅ Print entered data
+                                // print("Full Name: ${_nameController.text}");
+                                // print("Email: ${_emailController.text}");
+                                // print("Phone: ${_phoneController.text}"); // ✅ New phone log
+                                // print("Password: ${_passwordController.text}");
+                                // print("Confirm Password: ${_confirmPasswordController.text}");
+                                // print("Accepted Terms: $_acceptTerms");
+
+
+                              
+
+                                if(response.success){
+
+                                  Get.back();
+
+                                  Get.snackbar(
+                                    "Account Created".tr,
+                                    "Welcome to SaveMom!".tr,
+                                    snackPosition: SnackPosition.BOTTOM,
+                                    backgroundColor: Colors.green[100],
+                                    colorText: Colors.green[800],
+                                    margin: const EdgeInsets.all(16),
+                                    borderRadius: 12,
+                                    duration: const Duration(seconds: 3),
+                                    icon: const Icon(
+                                      Icons.check_circle,
+                                      color: Colors.green,
+                                    ),
+                                  );
+
+
+                                }else{
+
+                                  
+                                  Get.snackbar(
+                                    "Account Creation Failed".tr,
+                                    response.detail,
+                                    snackPosition: SnackPosition.BOTTOM,
+                                    backgroundColor: Colors.red[100],
+                                    colorText: Colors.red[800],
+                                    margin: const EdgeInsets.all(16),
+                                    borderRadius: 12,
+                                    duration: const Duration(seconds: 3),
+                                    icon: const Icon(
+                                      Icons.check_circle,
+                                      color: Colors.red,
+                                    ),
+                                  );
+
+
+                                } 
+
+
+                                setState(() {
+                                    _isLoading = false;
+                                  });
+                              }
+                            }
+
+  @override
+  Widget build(BuildContext context) {
+
+    final Color PrimaryColor = Theme.of(context).primaryColor;
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        title:  Text(
+          "Create Account".tr,
+        ),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24.0),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 20),
+                  Center(
+                    child: Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: PrimaryColor.withOpacity(0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child:  renderUserImage(widget.image)
+                        ),
+                        const SizedBox(height: 16),
+                         Text(
+                          "${"Hello".tr} ${widget.name}",
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          "Please set your MPIN for otpless authentication".tr,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+
+
+                   Text(
+                    "MPIN".tr,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _passwordController,
+                    maxLength: 6,
+                    obscureText: _obscurePassword,
+                    decoration: _inputDecoration(
+                      hintText: "Create a MPIN".tr,
+                      prefixIcon: Icons.lock_outline,
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                          color: Colors.grey,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscurePassword = !_obscurePassword;
+                          });
+                        },
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return "Please enter 6 Digit MPIN".tr;
+                      } else if (value.length < 6) {
+                        return "MPIN must be at least 6 characters".tr;
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(Icons.info_outline, size: 14, color: Colors.grey[600]),
+                      const SizedBox(width: 4),
+                      Text(
+                        "MPIN must be at least 6 characters".tr,
+                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                   Text(
+                    "Confirm MPIN".tr,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _confirmPasswordController,
+                    maxLength: 6,
+                    obscureText: _obscureConfirmPassword,
+                    decoration: _inputDecoration(
+                      hintText: "Confirm your MPIN".tr,
+                      prefixIcon: Icons.lock_outline,
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscureConfirmPassword ? Icons.visibility_off : Icons.visibility,
+                          color: Colors.grey,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscureConfirmPassword = !_obscureConfirmPassword;
+                          });
+                        },
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return "Please confirm your password".tr;
+                      } else if (value != _passwordController.text) {
+                        return "Passwords do not match".tr;
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      SizedBox(
+                        height: 24,
+                        width: 24,
+                        child: Checkbox(
+                          value: _acceptTerms,
+                          activeColor: PrimaryColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          onChanged: (value) {
+                            setState(() {
+                              _acceptTerms = value!;
+                            });
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: RichText(
+                          text: TextSpan(
+                            text: 'I agree to the '.tr,
+                            style: TextStyle(color: Colors.grey[700], fontSize: 14),
+                            children:  [
+                              TextSpan(
+                                text: 'Terms of Service'.tr,
+                                style: TextStyle(
+                                  color: PrimaryColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              TextSpan(text: ' and '.tr),
+                              TextSpan(
+                                text: 'Privacy Policy'.tr,
+                                style: TextStyle(
+                                  color: PrimaryColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 32),
+                  SizedBox(
+                    width: double.infinity,
+
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: PrimaryColor,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
+                      onPressed: (!_acceptTerms || _isLoading)
+                          ? null
+                          : submitToServer                        
+                          
+                          ,
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 24,
+                              width: 24,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : Text(
+                              "CREATE ACCOUNT".tr,
+                              style: TextStyle(
+                                fontSize: 16      ,
+                                fontWeight: FontWeight.w600,
+                                // letterSpacing: 0.5,
+                              ),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                 
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _inputDecoration({
+    required String hintText,
+    required IconData prefixIcon,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      hintText: hintText.tr,
+      hintStyle: TextStyle( fontSize: 14),
+      prefixIcon: Icon(prefixIcon, color: Colors.grey[500], size: 20),
+      suffixIcon: suffixIcon,
+      filled: true,
+      // fillColor: Colors.grey[50],
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+  
+    );
+  }
+
+
+}
